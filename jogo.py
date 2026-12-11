@@ -86,33 +86,42 @@ def textos_ranking(d):
     return {"jogadores": um[:1900] + rodape, "clans": dois[:1900] + rodape}
 
 
+def fixar(webhook, estado, chave, texto):
+    """Edita sempre a mesma mensagem; cria se ainda não existe."""
+    ids = estado.setdefault("mensagens", {})
+    if chave in ids:
+        try:
+            L.enviar(webhook, texto, "PATCH", f"/messages/{ids[chave]}")
+            return
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise  # 404 = mensagem apagada: cria outra
+    ids[chave] = L.enviar(webhook, texto)["id"]
+
+
 def ranking(dados, estado):
     webhook = os.environ["WEBHOOK_RANKING"].strip()
-    ids = estado.setdefault("mensagens", {})
     for chave, texto in textos_ranking(dados).items():
-        if chave in ids:
-            try:
-                L.enviar(webhook, texto, "PATCH", f"/messages/{ids[chave]}")
-                continue
-            except urllib.error.HTTPError as e:
-                if e.code != 404:
-                    raise  # 404 = mensagem apagada: cria outra
-        ids[chave] = L.enviar(webhook, texto)["id"]
+        fixar(webhook, estado, chave, texto)
+
+
+def texto_boss(d):
+    linhas = "\n".join(f"{'🟢' if b['vivo'] else '🔴'} **{limpo(b['nome'])}**: {'vivo' if b['vivo'] else 'morto'}"
+                       for b in d["bosses"])
+    return f"🐉 **Status dos Bosses**\n{linhas}"[:1900] + f"\n-# Atualizado <t:{int(d['atualizado_em'])}:R>"
 
 
 def boss(dados, estado):
     webhook = os.environ["WEBHOOK_BOSS"].strip()
     atual = {b["nome"]: bool(b["vivo"]) for b in dados["bosses"]}
     anterior = estado.get("bosses")
-    if anterior is None:
-        L.http(webhook)  # primeira vez: confere o webhook e só memoriza
-        print("estado inicial dos bosses guardado; nada publicado")
-    else:
+    if anterior is not None:  # na primeira vez não há o que avisar
         linhas = [f"🐉 **{limpo(nome)}** nasceu!" if vivo else f"⚔️ **{limpo(nome)}** foi derrotado."
                   for nome, vivo in atual.items() if nome in anterior and anterior[nome] != vivo]
         if linhas:
             L.enviar(webhook, "\n".join(linhas)[:1900])
     estado["bosses"] = {**(anterior or {}), **atual}
+    fixar(webhook, estado, "boss", texto_boss(dados))
 
 
 def rodar(tarefa):
