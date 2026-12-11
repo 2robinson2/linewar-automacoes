@@ -1,14 +1,35 @@
 name: LineWar Jogo
 on:
+  schedule:
+    - cron: "4-59/15 * * * *"   # ranking, a cada 15 min
+    - cron: "7-59/10 * * * *"   # boss, a cada 10 min
   workflow_dispatch:
+    inputs:
+      tarefa:
+        type: choice
+        options: [teste, ranking, boss]
+        default: teste
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: linewar-jogo
 jobs:
   rodar:
     runs-on: ubuntu-latest
     env:
       LINEWAR_API_KEY: ${{ secrets.LINEWAR_API_KEY }}
+      WEBHOOK_RANKING: ${{ secrets.WEBHOOK_RANKING }}
+      WEBHOOK_BOSS: ${{ secrets.WEBHOOK_BOSS }}
+      TAREFA: ${{ inputs.tarefa || (github.event.schedule == '4-59/15 * * * *' && 'ranking') || 'boss' }}
     steps:
       - uses: actions/checkout@v4
-      - name: Ler a API
-        run: python3 jogo.py teste
+      - name: Rodar
+        run: python3 jogo.py "$TAREFA"
+      - name: Guardar estado
+        if: always()
+        run: |
+          [ -f state_jogo.json ] || exit 0
+          git add state_jogo.json
+          git diff --cached --quiet && exit 0
+          git -c user.name=linewar-bot -c user.email=bot@users.noreply.github.com commit -m "estado do jogo"
+          git pull --rebase && git push
