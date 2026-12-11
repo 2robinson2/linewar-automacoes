@@ -1,0 +1,11 @@
+{
+  "bosses": {
+    "Queen Ant": true,
+    "Core": true,
+    "Orfen": true,
+    "Baium": true,
+    "Antharas": true,
+    "Valakas": true,
+    "Beleth": true
+  }
+}
