@@ -1,0 +1,14 @@
+name: LineWar Jogo
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    env:
+      LINEWAR_API_KEY: ${{ secrets.LINEWAR_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ler a API
+        run: python3 jogo.py teste
