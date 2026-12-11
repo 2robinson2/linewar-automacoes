@@ -1,0 +1,41 @@
+name: LineWar
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"   # status, a cada 10 min
+    - cron: "0 15,23 * * *"     # voto, 12h e 20h de Brasília
+    - cron: "30 17,22 * * 6,0"  # eventos, 14h30 e 19h30 de sábado e domingo
+  workflow_dispatch:
+    inputs:
+      tarefa:
+        type: choice
+        options: [status, voto, evento]
+        default: status
+permissions:
+  contents: write
+concurrency:
+  group: linewar-${{ github.event.schedule || inputs.tarefa }}
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    env:
+      WEBHOOK_GERAL: ${{ secrets.WEBHOOK_GERAL }}
+      WEBHOOK_VOTE: ${{ secrets.WEBHOOK_VOTE }}
+      TAREFA: ${{ inputs.tarefa || (github.event.schedule == '0 15,23 * * *' && 'voto') || (github.event.schedule == '30 17,22 * * 6,0' && 'evento') || 'status' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rodar
+        run: |
+          if [ -z "$WEBHOOK_GERAL" ] || [ -z "$WEBHOOK_VOTE" ]; then
+            echo "Segredos ainda não configurados. Teste de leitura do site:"
+            python3 -c "import linewar as L; print(L.ler_status(L.http(L.SITE)))"
+            exit 0
+          fi
+          python3 linewar.py "$TAREFA"
+      - name: Guardar estado
+        if: env.TAREFA == 'status'
+        run: |
+          [ -f state.json ] || exit 0
+          git add state.json
+          git diff --cached --quiet && exit 0
+          git -c user.name=linewar-bot -c user.email=bot@users.noreply.github.com commit -m "estado"
+          git push
