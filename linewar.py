@@ -6,6 +6,7 @@ SITE = "https://www.linewar.com.br/"
 VOTAR = "https://www.linewar.com.br/votar.php"
 BRT = timezone(timedelta(hours=-3))
 STATE = "state.json"
+CARGO_EVENTOS = "1580533749366525982"  # cargo "Aviso de Eventos"
 
 # Horários de Brasília = abertura das inscrições (fonte: site, seção Eventos).
 # (dia da semana: 5=sábado, 6=domingo; hora; nome; prêmio)
@@ -26,8 +27,9 @@ def http(url, data=None, method=None):
         return r.read().decode()
 
 
-def enviar(webhook, texto, method="POST", sufixo="?wait=true"):
-    corpo = http(webhook + sufixo, {"content": texto, "allowed_mentions": {"parse": []}}, method)
+def enviar(webhook, texto, method="POST", sufixo="?wait=true", cargos=()):
+    mencoes = {"parse": [], "roles": list(cargos)}  # só os cargos listados são notificados
+    corpo = http(webhook + sufixo, {"content": texto, "allowed_mentions": mencoes}, method)
     return json.loads(corpo) if corpo else {}
 
 
@@ -127,9 +129,10 @@ def evento():
         return
     ts = int(quando.timestamp())
     enviar(os.environ["WEBHOOK_GERAL"],
-           f"⚔️ **{nome}**: inscrições <t:{ts}:R> (<t:{ts}:t>)\n"
+           f"<@&{CARGO_EVENTOS}> ⚔️ **{nome}**: inscrições <t:{ts}:R> (<t:{ts}:t>)\n"
            f"Fale com o gerente do evento em Giran. A luta começa 1 hora depois. Nível mínimo 40.\n"
-           f"🏆 Prêmio: {premio}.")
+           f"🏆 Prêmio: {premio}.",
+           cargos=[CARGO_EVENTOS])
 
 
 if __name__ == "__main__":
