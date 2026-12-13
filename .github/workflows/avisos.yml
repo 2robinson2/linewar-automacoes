@@ -1,0 +1,35 @@
+name: LineWar Avisos
+on:
+  schedule:
+    - cron: "2-59/10 * * * *"   # lê #avisos-staff a cada 10 min
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: avisos
+  cancel-in-progress: false
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    env:
+      DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+      DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
+      GUILD_ID: ${{ vars.GUILD_ID }}
+      CANAL_AVISOS: ${{ vars.CANAL_AVISOS }}
+      CANAL_PT: ${{ vars.CANAL_PT }}
+      CANAL_EN: ${{ vars.CANAL_EN }}
+      CANAL_ES: ${{ vars.CANAL_ES }}
+      STAFF_CARGOS: ${{ vars.STAFF_CARGOS }}
+      GLOSSARIO_EN: ${{ vars.GLOSSARIO_EN }}
+      GLOSSARIO_ES: ${{ vars.GLOSSARIO_ES }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testes
+        run: python3 -m unittest discover -s tests -t .
+      - name: Rodar
+        run: |
+          if [ -z "$DISCORD_BOT_TOKEN" ] || [ -z "$DEEPL_API_KEY" ]; then
+            echo "Segredos ainda não configurados."
+            exit 0
+          fi
+          python3 avisos.py
