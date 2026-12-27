@@ -1,6 +1,6 @@
 {
   "bosses": {
-    "Queen Ant": false,
+    "Queen Ant": true,
     "Core": true,
     "Orfen": true,
     "Baium": true,
